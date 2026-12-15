@@ -26,7 +26,7 @@ python -I code/check_model.py
 python -I code/enhance.py /datasets/DNS1/synthetic outputs-dns1 --dns1
 ```
 
-The 300 enhanced clips included in this directory are historical outputs. The merged checkpoint was verified against the [four demo references](../../examples/README.md), not against all 300 DNS1 files.
+The 300 enhanced clips included in this directory are archived outputs and were not regenerated for this release. Use the [four demo examples](../../examples/README.md) to check a local run against the reference results.
 
 | Inputs under `synthetic/` | Outputs under `outputs-dns1/` | Expected |
 | :--- | :--- | ---: |
