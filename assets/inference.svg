@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 258" width="1160" height="258" role="img" aria-labelledby="title desc">
+  <title id="title">L3-SE inference</title>
+  <desc id="desc">Noisy speech enters NI-Encoder. A shared WavLM backbone feeds ConvNeXt and Transformer heads. Their acoustic and semantic features form a joint prefix for Qwen3-0.6B. WavCodec decodes the predicted tokens into enhanced speech.</desc>
+  <style>
+    svg { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; text-anchor: middle; color: #192b42; }
+    .paper { fill: #f5f8fc; }
+    .group { fill: #e6edf6; }
+    .block { fill: #fff; stroke: #afc0d3; stroke-width: 1.5; }
+    .ink { fill: currentColor; }
+    .wire, .audio { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .audio { stroke-width: 4; }
+    text { fill: currentColor; font-size: 19px; font-weight: 650; }
+    .note { fill: #455970; font-size: 16px; font-weight: 450; }
+    .label { font-size: 15px; font-weight: 700; letter-spacing: 1.6px; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #f0f4fa; }
+      .paper { fill: #111a27; }
+      .group { fill: #1c2c40; }
+      .block { fill: #142031; stroke: #617991; }
+      .note { fill: #c0cee1; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" markerWidth="6" markerHeight="6" refX="7" refY="4" orient="auto"><path class="ink" d="M0 0 8 4 0 8Z"/></marker>
+  </defs>
+  <rect class="paper" width="1160" height="258" rx="18"/>
+  <g>
+    <title>Noisy input waveform (schematic)</title>
+    <path class="audio" d="M24 123v14m6-23v32m6-25v18m6-35v52m6-41v30m6-25v20m6-32v44m6-57v70m6-43v16m6-32v48m6-39v30m6-37v44m6-33v22m6-28v34m6-23v12"/>
+    <text x="66" y="199">Noisy</text><text class="note" x="66" y="221">speech</text>
+  </g>
+  <g>
+    <title>NI-Encoder: two representations of the same noisy utterance</title>
+    <rect class="group" x="146" y="16" width="438" height="226" rx="15"/>
+    <text class="label" x="233" y="52">NI-ENCODER</text>
+    <rect class="block" x="164" y="93" width="138" height="74" rx="10"/>
+    <text x="233" y="126">WavLM</text><text class="note" x="233" y="148">shared layers</text>
+    <rect class="block" x="353" y="34" width="210" height="76" rx="10"/>
+    <text x="458" y="66">Acoustic head</text><text class="note" x="458" y="89">ConvNeXt</text>
+    <rect class="block" x="353" y="150" width="210" height="76" rx="10"/>
+    <text x="458" y="182">Semantic head</text><text class="note" x="458" y="205">Transformer</text>
+    <path class="wire" marker-end="url(#arrow)" d="M118 130H162"/>
+    <path class="wire" d="M302 130H325"/>
+    <path class="wire" marker-end="url(#arrow)" d="M325 130V80Q325 72 333 72H350"/>
+    <path class="wire" marker-end="url(#arrow)" d="M325 130V180Q325 188 333 188H350"/>
+    <circle class="ink" cx="325" cy="130" r="3.5"/>
+  </g>
+  <g>
+    <title>Adapters combine the two branches into one conditioning prefix</title>
+    <path class="wire" d="M563 72H597Q605 72 605 80V180Q605 188 597 188H563"/>
+    <circle class="ink" cx="605" cy="130" r="4"/>
+    <path class="wire" marker-end="url(#arrow)" d="M605 130H635"/>
+    <text class="label" x="721" y="52">JOINT PREFIX</text>
+    <rect class="block" x="638" y="93" width="166" height="74" rx="10"/>
+    <text x="721" y="126">Acoustic LM</text><text class="note" x="721" y="148">Qwen3-0.6B</text>
+    <path class="wire" marker-end="url(#arrow)" d="M804 130H852"/>
+    <text class="note" x="828" y="201">Acoustic tokens</text>
+    <text class="note" x="828" y="222">8 RVQ codebooks</text>
+  </g>
+  <g>
+    <title>WavCodec reconstructs a 16 kHz waveform from the predicted tokens</title>
+    <rect class="block" x="855" y="93" width="146" height="74" rx="10"/>
+    <text x="928" y="126">WavCodec</text><text class="note" x="928" y="148">decoder</text>
+    <path class="wire" marker-end="url(#arrow)" d="M1001 130H1038"/>
+    <path class="audio" d="M1050 128v4m6-8v12m6-19v26m6-34v42m6-54v66m6-52v38m6-27v16m6-11v6m6-9v12m6-20v28m6-36v44m6-53v62m6-48v34m6-25v16m6-11v6"/>
+    <text x="1092" y="199">Enhanced</text><text class="note" x="1092" y="221">speech</text>
+  </g>
+</svg>

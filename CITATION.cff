@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: "If you use L3-SE in your research, please cite the paper below."
+title: "L3-SE: Noise-Invariant Acoustic-Semantic Distillation for Speech Enhancement"
+type: software
+authors:
+  - family-names: Wang
+    given-names: Zheng
+  - family-names: Rong
+    given-names: Xiaobin
+  - family-names: Su
+    given-names: Hang
+  - family-names: Tan
+    given-names: Tianyi
+  - family-names: Wu
+    given-names: Junnan
+  - family-names: Fan
+    given-names: Lichun
+  - family-names: Luo
+    given-names: Zhenbo
+  - family-names: Luan
+    given-names: Jian
+  - family-names: Lu
+    given-names: Jing
+url: "https://max1wz.github.io/L3-SE-Demo-Page/"
+preferred-citation:
+  type: article
+  title: "Reducing Linguistic Hallucination in LM-Based Speech Enhancement via Noise-Invariant Acoustic-Semantic Distillation"
+  authors:
+    - family-names: Wang
+      given-names: Zheng
+    - family-names: Rong
+      given-names: Xiaobin
+    - family-names: Su
+      given-names: Hang
+    - family-names: Tan
+      given-names: Tianyi
+    - family-names: Wu
+      given-names: Junnan
+    - family-names: Fan
+      given-names: Lichun
+    - family-names: Luo
+      given-names: Zhenbo
+    - family-names: Luan
+      given-names: Jian
+    - family-names: Lu
+      given-names: Jing
+  year: 2026
+  journal: "arXiv preprint arXiv:2605.08608"
+  url: "https://arxiv.org/abs/2605.08608"

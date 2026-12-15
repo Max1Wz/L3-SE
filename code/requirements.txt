@@ -1,0 +1,8 @@
+torch>=2.6
+safetensors>=0.5.3
+transformers>=4.56,<5
+einops>=0.7
+numpy>=1.24
+librosa>=0.10
+soundfile>=0.12
+tqdm>=4.65
