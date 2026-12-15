@@ -4,7 +4,7 @@
   <p>
     <a href="https://max1wz.github.io/L3-SE-Demo-Page/"><img src="https://img.shields.io/badge/🌐%20Demo-Page-brightgreen" alt="Audio demo page"></a>
     <a href="https://arxiv.org/abs/2605.08608"><img src="https://img.shields.io/badge/arXiv-2605.08608-blueviolet?logo=arxiv&amp;logoColor=white" alt="arXiv: 2605.08608"></a>
-    <a href="https://huggingface.co/MaxWz/L3-SE"><img src="https://img.shields.io/badge/Hugging%20Face-Private-FFD21E?logo=huggingface&amp;logoColor=black" alt="Hugging Face · private model repository"></a>
+    <a href="https://huggingface.co/MaxWz/L3-SE"><img src="https://img.shields.io/badge/Hugging%20Face-Model-FFD21E?logo=huggingface&amp;logoColor=black" alt="Hugging Face model"></a>
   </p>
 
   <p>
@@ -15,8 +15,6 @@
     <sup>1</sup> Nanjing University, China &nbsp;&nbsp; <sup>2</sup> MiLM Plus, Xiaomi Inc., China<br>
     <sup>*</sup> Corresponding authors
   </p>
-
-  <p><i>L3-SE learns to suppress noise while preserving the speaker’s words. At inference, it needs only the noisy recording.</i></p>
 
   <p>
     <a href="2605.08608v1.pdf">Paper PDF</a> ·
@@ -33,15 +31,17 @@
 
 ## 🛠️ Environment Setup
 
-This repository provides **inference and reproduction scripts**. Run the commands below from the project root. We recommend a CUDA GPU with BF16 support.
+Run the commands on this page from the project root. A CUDA GPU with BF16 support is recommended.
 
 ```bash
+git clone https://github.com/Max1Wz/L3-SE.git
+cd L3-SE
 conda create -n l3se python=3.10 -y
 conda activate l3se
 python -m pip install -r code/requirements.txt
 ```
 
-If your driver requires a specific PyTorch build, install it before the last command. See the [reference environment](weights/README.md#verified-inference-checkpoint) for the versions used to reproduce the demos.
+If your GPU driver requires a specific PyTorch build, install it before the last command.
 
 <a name="model"></a>
 
@@ -51,7 +51,11 @@ If your driver requires a specific PyTorch build, install it before the last com
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | L3-SE | [🤗 MaxWz/L3-SE](https://huggingface.co/MaxWz/L3-SE) | 16 kHz | 100 tokens/s | safetensors | 3.47 GB |
 
-**Availability:** The Hugging Face repository is private. The weights have not been uploaded. The following instructions assume you have a local copy of the [two model files](weights/README.md).
+Download the two model files into `weights/l3se/` with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli):
+
+```bash
+hf download MaxWz/L3-SE --local-dir weights/l3se
+```
 
 ```text
 weights/l3se/
@@ -59,11 +63,7 @@ weights/l3se/
 └── model.safetensors
 ```
 
-The checkpoint contains the NI-Encoder, acoustic LM and WavCodec decoder. Inference runs offline without separate WavLM or Qwen downloads. To verify both files against the [reference checksums](weights/SHA256SUMS) without a GPU, run:
-
-```bash
-python -I code/check_model.py
-```
+The checkpoint contains the NI-Encoder, acoustic LM and WavCodec decoder. Inference runs offline without separate WavLM or Qwen downloads. File sizes and SHA-256 hashes are listed in the [model notes](weights/README.md).
 
 ## 🎧 Inference
 
@@ -77,22 +77,17 @@ python -I code/enhance.py noisy-folder outputs-folder --device cuda:0
 
 The CLI converts each clip to mono 16 kHz and accepts **40 ms to 10 seconds** of audio. It writes PCM-16 WAVs with the same sample count as the resampled input and never overwrites existing files.
 
-To use a different location, append `--model /path/to/l3se` or `--model /path/to/l3se/model.safetensors` to the check or inference command. Keep `config.json` next to the weights. See [CLI options and Python API](code/README.md).
+To use a model stored elsewhere, append `--model /path/to/l3se` or `--model /path/to/l3se/model.safetensors`, with the matching `config.json` next to the weights. See [CLI options and Python API](code/README.md).
 
-## 🧪 Reproduction
+## 🧪 DNS1 synthetic set
 
-**[Four audio demos](examples/README.md).** Put the noisy inputs and `L3-SE(ours)` references in a local `audio/` directory. The reference run matched all four WAV files byte for byte. To check your own run, including WAV headers:
-
-```bash
-python -I examples/example.py /path/to/demo/audio outputs-demo --strict-wav
-```
-
-**[DNS1 synthetic](results/DNS1_synthetic/README.md).** Pass the parent directory of `no_reverb/` and `with_reverb/`. The second command checks 150 enhanced WAVs per split and writes a SHA-256 manifest. It does not compute the paper’s metrics. The archived outputs are stored in [`results/DNS1_synthetic/`](results/DNS1_synthetic/), one WAV per file ID, with a [`manifest.csv`](results/DNS1_synthetic/manifest.csv) of SHA-256 hashes.
+The enhanced audio for the 300 DNS1 synthetic utterances is included in [`results/DNS1_synthetic/`](results/DNS1_synthetic/). To process the test set yourself, pass the parent directory of `no_reverb/` and `with_reverb/`:
 
 ```bash
 python -I code/enhance.py /datasets/DNS1/synthetic outputs-dns1 --dns1
-python -I results/DNS1_synthetic/manifest.py outputs-dns1
 ```
+
+Both splits share one loaded model. See the [DNS1 notes](results/DNS1_synthetic/README.md) for the file naming and the paper's Table 4 results.
 
 <a name="highlights"></a>
 

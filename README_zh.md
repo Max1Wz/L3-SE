@@ -4,7 +4,7 @@
   <p>
     <a href="https://max1wz.github.io/L3-SE-Demo-Page/"><img src="https://img.shields.io/badge/🌐%20Demo-Page-brightgreen" alt="在线试听"></a>
     <a href="https://arxiv.org/abs/2605.08608"><img src="https://img.shields.io/badge/arXiv-2605.08608-blueviolet?logo=arxiv&amp;logoColor=white" alt="arXiv: 2605.08608"></a>
-    <a href="https://huggingface.co/MaxWz/L3-SE"><img src="https://img.shields.io/badge/Hugging%20Face-Private-FFD21E?logo=huggingface&amp;logoColor=black" alt="Hugging Face · 私有模型仓库"></a>
+    <a href="https://huggingface.co/MaxWz/L3-SE"><img src="https://img.shields.io/badge/Hugging%20Face-Model-FFD21E?logo=huggingface&amp;logoColor=black" alt="Hugging Face 模型"></a>
   </p>
 
   <p>
@@ -15,8 +15,6 @@
     <sup>1</sup> 南京大学 &nbsp;&nbsp; <sup>2</sup> MiLM Plus, Xiaomi Inc.<br>
     <sup>*</sup> 通讯作者
   </p>
-
-  <p><i>L3-SE 在抑制噪声的同时，尽可能保留说话人的原话。推理只需含噪录音，无需文本或干净语音。</i></p>
 
   <p>
     <a href="2605.08608v1.pdf">论文 PDF</a> ·
@@ -33,15 +31,17 @@
 
 ## 🛠️ 环境安装
 
-本仓库提供**推理与复现脚本**。以下命令均在项目根目录执行，建议使用支持 BF16 的 CUDA 显卡。
+本页命令均在项目根目录执行，建议使用支持 BF16 的 CUDA 显卡。
 
 ```bash
+git clone https://github.com/Max1Wz/L3-SE.git
+cd L3-SE
 conda create -n l3se python=3.10 -y
 conda activate l3se
 python -m pip install -r code/requirements.txt
 ```
 
-如果显卡驱动需要特定版本的 PyTorch，请在执行最后一条命令前先安装对应版本。[参考环境](weights/README.md#verified-inference-checkpoint)列出了复现四条 Demo 时使用的软件版本。
+如果显卡驱动需要特定版本的 PyTorch，请在执行最后一条命令前先安装对应版本。
 
 <a name="model"></a>
 
@@ -51,7 +51,11 @@ python -m pip install -r code/requirements.txt
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | L3-SE | [🤗 MaxWz/L3-SE](https://huggingface.co/MaxWz/L3-SE) | 16 kHz | 100 tokens/s | safetensors | 3.47 GB |
 
-**发布状态：** Hugging Face 仓库目前为私有，权重尚未上传。以下步骤适用于已在本地备好[配套文件](weights/README.md)的用户。
+使用 [Hugging Face 命令行工具](https://huggingface.co/docs/huggingface_hub/guides/cli)把两个模型文件下载到 `weights/l3se/`：
+
+```bash
+hf download MaxWz/L3-SE --local-dir weights/l3se
+```
 
 ```text
 weights/l3se/
@@ -59,11 +63,7 @@ weights/l3se/
 └── model.safetensors
 ```
 
-权重文件包含 NI-Encoder、声学语言模型和 WavCodec 解码器。推理可离线运行，无需另行下载 WavLM 或 Qwen 权重。首次使用时可运行以下命令，核对两个文件的 [SHA-256 校验值](weights/SHA256SUMS)，无需 GPU：
-
-```bash
-python -I code/check_model.py
-```
+权重文件包含 NI-Encoder、声学语言模型和 WavCodec 解码器。推理可离线运行，无需另行下载 WavLM 或 Qwen 权重。文件大小和 SHA-256 见[模型说明](weights/README.md)。
 
 ## 🎧 语音增强
 
@@ -77,22 +77,17 @@ python -I code/enhance.py noisy-folder outputs-folder --device cuda:0
 
 脚本将输入转换为 16 kHz 单声道音频，按整句处理，支持 **40 毫秒至 10 秒**的片段。输出为 PCM-16 WAV，采样点数与重采样后的输入一致，不覆盖已有文件。
 
-如果模型放在其他位置，可在校验或推理命令后追加 `--model /path/to/l3se` 或 `--model /path/to/l3se/model.safetensors`。两种写法都需要同目录的 `config.json`。详见[命令行参数与 Python API](code/README.md)。
+如果模型放在其他位置，可在推理命令后追加 `--model /path/to/l3se` 或 `--model /path/to/l3se/model.safetensors`，并确保同目录下有 `config.json`。详见[命令行参数与 Python API](code/README.md)。
 
-## 🧪 复现与验证
+## 🧪 DNS1 synthetic 测试集
 
-**[四条音频 Demo](examples/README.md)**：将含噪输入和对应的 `L3-SE(ours)` 参考音频放入本地 `audio/` 目录。参考运行中，四条输出均与对应 WAV 文件逐字节一致。使用以下命令可对自己的推理结果做同样的检查，包括 WAV 文件头：
-
-```bash
-python -I examples/example.py /path/to/demo/audio outputs-demo --strict-wav
-```
-
-**[DNS1 synthetic](results/DNS1_synthetic/README.md)**：输入路径指向 `no_reverb/` 和 `with_reverb/` 的父目录。第二条命令检查两个子集各 150 条增强音频，并生成 SHA-256 清单，不计算论文中的评测指标。历史输出已收录在 [`results/DNS1_synthetic/`](results/DNS1_synthetic/) 目录，每条音频以 file ID 命名，并附带记录 SHA-256 的 [`manifest.csv`](results/DNS1_synthetic/manifest.csv)。
+DNS1 synthetic 测试集 300 条语音的增强结果收录在 [`results/DNS1_synthetic/`](results/DNS1_synthetic/)。如需自行处理该测试集，输入路径指向 `no_reverb/` 和 `with_reverb/` 的父目录：
 
 ```bash
 python -I code/enhance.py /datasets/DNS1/synthetic outputs-dns1 --dns1
-python -I results/DNS1_synthetic/manifest.py outputs-dns1
 ```
+
+两个子集共用一次加载的模型。文件命名规则和论文表 4 的结果见 [DNS1 说明](results/DNS1_synthetic/README.md)。
 
 <a name="highlights"></a>
 

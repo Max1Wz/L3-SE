@@ -20,6 +20,7 @@ Thumbs.db
 *.bin
 /weights/*
 !/weights/README.md
+!/weights/MODEL_CARD.md
 !/weights/SHA256SUMS
 
 # Audio, local experiments and generated manifests

@@ -1,13 +1,13 @@
 # L3-SE inference
 
-[Project](../README.md) · [Model and checksums](../weights/README.md) · [Four examples](../examples/README.md) · [DNS1](../results/DNS1_synthetic/README.md)
+[Project](../README.md) · [Model and checksums](../weights/README.md) · [DNS1](../results/DNS1_synthetic/README.md)
 
 Run from the project root after [installing dependencies](../README.md#usage). All model definitions are included under `code/models/`. Keep `config.json` and `model.safetensors` together in `weights/l3se/`, or specify another local path with `--model`.
 
 ## Command line
 
 ```bash
-# Optional integrity check; Python standard library only
+# Optional checksum comparison; Python standard library only
 python -I code/check_model.py
 
 # Single WAV, flat WAV folder, or both DNS1 synthetic splits
@@ -24,7 +24,7 @@ python -I code/enhance.py /datasets/DNS1/synthetic outputs-dns1 --dns1
 | `--device` | PyTorch device; a BF16-capable CUDA GPU is recommended | `cuda:0` |
 | `--dns1` | Read both `noisy/` folders and preserve split names | Off |
 
-The CLI rejects duplicate destinations and existing files before loading the model. It loads the model once and processes one utterance at a time. A file called `noisy.wav` produces `outputs/noisy.wav`. For a folder containing references and competing systems, use the [demo runner](../examples/example.py) instead.
+The CLI rejects duplicate destinations and existing files before loading the model. It loads the model once and processes one utterance at a time. A file called `noisy.wav` produces `outputs/noisy.wav`.
 
 ## Python API
 
@@ -57,4 +57,4 @@ with Path('enhanced.wav').open('x+b') as stream:
 2. The acoustic LM greedily generates up to 1,024 tokens and stops on EOS.
 3. The WavCodec decoder reconstructs speech from eight codebooks. Output is cropped or zero-padded to the resampled input length without peak normalization.
 
-The CLI converts audio to mono 16 kHz, accepts finite inputs from 40 ms to 10 seconds and writes PCM-16 WAV. Very short clips may not yield a complete codec frame. For reference results and software versions, see [verification](../weights/README.md#verified-inference-checkpoint) and [source notes](NOTICE.md).
+The CLI converts audio to mono 16 kHz, accepts finite inputs from 40 ms to 10 seconds and writes PCM-16 WAV. Very short clips may not yield a complete codec frame. See [source notes](NOTICE.md) for the origin of the model code.
