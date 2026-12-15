@@ -1,0 +1,33 @@
+# Environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Distribute the model separately; the code repo includes only its guide and checksums.
+*.tar
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+/weights/*
+!/weights/README.md
+!/weights/SHA256SUMS
+
+# Audio, local experiments and generated manifests
+*.wav
+*.flac
+*.zip
+*.log
+/outputs*/
+# The archived DNS1 synthetic enhancement results are tracked.
+!/results/DNS1_synthetic/no_reverb/*.wav
+!/results/DNS1_synthetic/with_reverb/*.wav
