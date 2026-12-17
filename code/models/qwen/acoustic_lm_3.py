@@ -6,7 +6,8 @@ from transformers import AutoModel, Qwen3Config
 
 class AcousticLM(nn.Module):
     """
-    连续声学/语义特征 -> 多层码本声学 token 的 AR 模型（delay pattern 版本 + EOS + generate）。
+    Autoregressive model mapping continuous acoustic and semantic features to
+    multi-codebook acoustic tokens (delay pattern version with EOS and generate).
     """
 
     def __init__(
@@ -22,14 +23,14 @@ class AcousticLM(nn.Module):
         self.codebook_size = codebook_size
         self.num_codebooks = num_codebooks
 
-        # audio vocab: 例如 8 * 1024
+        # audio vocab: e.g. 8 * 1024
         self.audio_vocab_size = codebook_size * num_codebooks
         self.pad_id = self.audio_vocab_size
         self.bos_id = self.audio_vocab_size + 1
         self.eos_id = self.audio_vocab_size + 2
         self.vocab_size = self.audio_vocab_size + aug_vocab_size
 
-        # Qwen backbone: 只用 transformer 主干
+        # Qwen backbone: transformer only
         cfg = Qwen3Config(vocab_size=1, **backbone_config)
         self.backbone = AutoModel.from_config(cfg, dtype=torch.bfloat16)
         # AcousticLM uses inputs_embeds, never text IDs.
@@ -40,82 +41,82 @@ class AcousticLM(nn.Module):
         hidden_size = self.backbone.config.hidden_size
         # self.backbone.config.use_cache = False
 
-        # 连续特征 adapter: [acoustic, semantic] -> hidden_size
+        # continuous feature adapter: [acoustic, semantic] -> hidden_size
         self.audio_aco_linear = nn.Linear(d_in, d_in)
         self.audio_sem_linear = nn.Linear(d_in, d_in)
         self.audio_linear = nn.Linear(d_in * 2, hidden_size)
 
-        # token embedding + 输出头
+        # token embedding and output head
         self.token_embed = nn.Embedding(self.vocab_size, hidden_size).to(self.backbone.dtype)
         self.lm_head = nn.Linear(hidden_size, self.vocab_size).to(self.backbone.dtype)
 
-        # ignore_index=pad_id，pad 的 target 不参与 loss
+        # ignore_index=pad_id: padded targets do not contribute to the loss
         self.loss_fct = nn.CrossEntropyLoss(ignore_index=self.pad_id)
 
-    # ---------- 多码本 delay pattern 序列化 ----------
+    # ---------- multi-codebook delay pattern serialization ----------
 
     def _shift_multi_codebook(self, tokens_raw: torch.Tensor) -> torch.Tensor:
         """
-        tokens_raw: (B, T_audio_max, L)，每层在 [0, codebook_size)
-        -> tokens_shifted: 每层在 [i*codebook_size, (i+1)*codebook_size)
+        tokens_raw: (B, T_audio_max, L), each layer in [0, codebook_size)
+        -> tokens_shifted: layer i in [i*codebook_size, (i+1)*codebook_size)
         """
         B, T_a_max, L = tokens_raw.shape
         device = tokens_raw.device
-        assert L == self.num_codebooks, "num_codebooks 不匹配"
+        assert L == self.num_codebooks, "num_codebooks does not match"
         layer_offset = torch.arange(L, device=device).view(1, 1, L) * self.codebook_size
         return tokens_raw + layer_offset
 
     @staticmethod
     def _serialize_delay(tokens_shifted: torch.Tensor) -> torch.Tensor:
         """
-        delay pattern 序列化：
+        delay pattern serialization:
           (B, T_audio_max, L) -> (B, T_audio_max * L)
 
-        顺序：
+        Order:
           (t=0,l=0),(t=0,l=1)...(t=0,l=L-1),
           (t=1,l=0),(t=1,l=1)...(t=1,l=L-1), ...
         """
         B, T_a_max, L = tokens_shifted.shape
         return tokens_shifted.reshape(B, T_a_max * L)
 
-    # ---------- forward（训练，含 EOS） ----------
+    # ---------- forward (training, with EOS) ----------
 
     def forward(
         self,
         acoustic_embs: torch.Tensor,       # (B, 1024, T_frame_max)
         semantic_embs: torch.Tensor,       # (B, 1024, T_frame_max)
         frame_lengths: torch.Tensor,       # (B,)
-        audio_tokens_raw: torch.Tensor,    # (B, L, T_audio_max)，pad 为 -1
+        audio_tokens_raw: torch.Tensor,    # (B, L, T_audio_max), pad is -1
         audio_token_lengths: torch.Tensor = None, # (B,)
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """
-        返回:
+        Returns:
           logits_for_loss: (B, T_delay_total, vocab_size)
-          loss: 标量
+          loss: scalar
         """
         device = acoustic_embs.device
         B, C, T_frame_max = acoustic_embs.shape
         _, L, T_audio_max = audio_tokens_raw.shape
 
-        assert C == 1024, "连续特征维度应为 1024"
-        assert L == self.num_codebooks, "audio_tokens_raw 的第 2 维应为 num_codebooks"
+        assert C == 1024, "Continuous feature dimension must be 1024"
+        assert L == self.num_codebooks, "Dimension 2 of audio_tokens_raw must be num_codebooks"
 
         if audio_token_lengths is None:
-            # 你的 downsample 比例按需要改，这里只是占位
+            # Adjust the downsample ratio as needed; this is a placeholder.
             audio_token_lengths = frame_lengths // 4
 
-        # 安全 clamp 一下长度（防止越界）
+        # Safe length clamp to avoid out-of-range indexing
         frame_lengths = frame_lengths.clamp(min=0, max=T_frame_max)
         audio_token_lengths = audio_token_lengths.clamp(min=0, max=T_audio_max)
 
-        # 先把多余声学 token 位置全设成 pad（-1）
+        # Mark all excess acoustic token positions as pad (-1)
         token_mask = (
             torch.arange(T_audio_max, device=device)[None, None, :]
             >= audio_token_lengths[:, None, None]
         )
         audio_tokens_raw = audio_tokens_raw.masked_fill(token_mask, -1)
 
-        # 1) 连续特征：(B, C, T) -> (B, T, C) 再 cat
+        # 1) Continuous features: (B, C, T) -> (B, T, C), then concatenate
         acoustic = acoustic_embs.transpose(1, 2)  # (B, T_frame_max, C)
         semantic = semantic_embs.transpose(1, 2)  # (B, T_frame_max, C)
         acoustic = self.audio_aco_linear(acoustic)  # (B, T_frame_max, C)
@@ -123,28 +124,28 @@ class AcousticLM(nn.Module):
         x_cont = torch.cat([acoustic, semantic], dim=-1)  # (B, T_frame_max, 2C)
         x_cont = self.audio_linear(x_cont)                # (B, T_frame_max, hidden)
 
-        # 2) 处理多码本声学 token: (B, L, T) -> (B, T, L)
+        # 2) Multi-codebook acoustic tokens: (B, L, T) -> (B, T, L)
         tokens_time = audio_tokens_raw.transpose(1, 2)     # (B, T_audio_max, L)
-        pad_mask_code = tokens_time < 0                    # True 表示 pad
-        tokens_time = tokens_time.clamp(min=0)             # pad 临时设为 0
+        pad_mask_code = tokens_time < 0                    # True means pad
+        tokens_time = tokens_time.clamp(min=0)             # temporarily set pad to 0
 
-        # 编码多码本 offset + flatten
+        # Encode multi-codebook offsets and flatten
         tokens_shifted = self._shift_multi_codebook(tokens_time)     # (B, T_audio_max, L)
         delay_tokens_no_eos = self._serialize_delay(tokens_shifted)  # (B, T_base)
         B2, T_base = delay_tokens_no_eos.shape
         assert B2 == B
         assert T_base == T_audio_max * L
 
-        # 先把 pad 位置设成 pad_id
+        # Set pad positions to pad_id
         pad_mask_flat = pad_mask_code.reshape(B, T_base)   # (B, T_base)
         delay_tokens_no_eos[pad_mask_flat] = self.pad_id
 
-        # 每条样本真实的 “声学 token 数量”（不含 EOS）= audio_token_lengths[b] * num_codebooks
+        # Number of real acoustic tokens per sample (without EOS) = audio_token_lengths[b] * num_codebooks
         token_lengths_flat = audio_token_lengths * self.num_codebooks  # (B,)
-        # 理论上 <= T_base，这里再保险 clamp 一下
+        # Theoretically <= T_base; clamp again for safety
         token_lengths_flat = token_lengths_flat.clamp(min=0, max=T_base)
 
-        # 3) 在 flatten 后的序列尾部多开一位，专门放 EOS
+        # 3) Reserve one extra position at the end for EOS
         T_delay_total = T_base + 1
 
         delay_tokens = torch.full(
@@ -159,57 +160,57 @@ class AcousticLM(nn.Module):
         batch_ids = torch.arange(B, device=device)
         delay_tokens[batch_ids, token_lengths_flat] = self.eos_id
 
-        # 现在 delay_tokens[b] 的结构是：
-        # [ valid_tokens(长度 = token_lengths_flat[b]),
+        # Structure of delay_tokens[b]:
+        # [ valid_tokens(length = token_lengths_flat[b]),
         #   EOS,
         #   PAD, PAD, ... ]
 
-        # 4) Teacher forcing 对齐：
+        # 4) Teacher forcing alignment:
         #   input_ids:  [BOS, y_0, ..., y_{T-1}]
         #   target:     [y_0, ..., y_{T-1}, EOS]
         T_delay = delay_tokens.size(1)  # = T_delay_total
 
-        # target 就是整条 delay_tokens（含 EOS + PAD）
+        # target is the full delay_tokens (including EOS and PAD)
         target = delay_tokens                                           # (B, T_delay)
 
-        # input 去掉最后一个 token，再在最前面加 BOS
+        # input drops the last token and prepends BOS
         bos_ids = torch.full((B, 1), self.bos_id, dtype=torch.long, device=device)
         input_ids = torch.cat([bos_ids, delay_tokens[:, :-1]], dim=1)   # (B, T_delay)
 
         input_embs = self.token_embed(input_ids)                        # (B, T_delay, H)
 
-        # 5) attention_mask 的构造
+        # 5) Build attention_mask
 
-        # 连续部分 mask: (B, T_frame_max)
+        # Continuous-part mask: (B, T_frame_max)
         frame_positions = torch.arange(T_frame_max, device=device).unsqueeze(0)  # (1, T_frame_max)
-        frame_mask = frame_positions < frame_lengths.view(-1, 1)                 # True 为有效帧
+        frame_mask = frame_positions < frame_lengths.view(-1, 1)                 # True means valid frame
 
-        # token 部分 mask: 只让 [BOS + 有效 token + EOS] 参与注意力
-        # 有效 token+EOS 的长度 = token_lengths_flat + 1
+        # Token-part mask: only [BOS + valid tokens + EOS] attend
+        # Length of valid tokens plus EOS = token_lengths_flat + 1
         token_effective_len = token_lengths_flat + 1                              # (B,)
         token_positions = torch.arange(T_delay, device=device).unsqueeze(0)       # (1, T_delay)
         token_mask = token_positions < token_effective_len.view(-1, 1)            # (B, T_delay)
 
-        # HF 的 attention_mask 语义：1/True = 可见，0/False = mask
+        # HF attention_mask semantics: 1/True = visible, 0/False = masked
         attn_mask = torch.cat([frame_mask, token_mask], dim=1).to(self.backbone.dtype)                    # (B, T_frame_max + T_delay)
         assert attn_mask.shape[1] == x_cont.size(1) + input_embs.size(1)
 
-        # 拼接连续特征 + token embedding 喂给 Qwen
+        # Concatenate continuous features and token embeddings for Qwen
         inputs_embeds = torch.cat([x_cont, input_embs], dim=1)                    # (B, total_len, H)
         inputs_embeds = inputs_embeds.to(self.backbone.dtype)
 
-        # 6) Qwen backbone + 输出头
+        # 6) Qwen backbone and output head
         outputs = self.backbone(
             inputs_embeds=inputs_embeds,
             attention_mask=attn_mask,
         )
         hidden = outputs.last_hidden_state                                        # (B, total_len, H)
 
-        # 只取 token 段对应的 hidden（最后 T_delay 个位置）
+        # Take only the hidden states for the token segment (last T_delay positions)
         hidden_tokens = hidden[:, -T_delay:, :]                                   # (B, T_delay, H)
         logits_for_loss = self.lm_head(hidden_tokens)                             # (B, T_delay, V)
 
-        # 7) 计算 CE loss：logits 和 target 逐位对齐
+        # 7) Compute CE loss: logits and targets are aligned position by position
         loss = self.loss_fct(
             logits_for_loss.reshape(-1, self.vocab_size),
             target.reshape(-1),
@@ -217,7 +218,7 @@ class AcousticLM(nn.Module):
 
         return logits_for_loss, loss
 
-    # ---------- generate（推理，基于 EOS 停止） ----------
+    # ---------- generate (inference, stops on EOS) ----------
 
     @torch.no_grad()
     def generate(
@@ -228,23 +229,24 @@ class AcousticLM(nn.Module):
         max_steps: int = 4096,
     ) -> torch.Tensor:
         """
-        基于连续特征自回归生成 delay pattern 序列（包含 EOS，后续你可以自行截断到 EOS 为止）。
+        Autoregressively generate a delay pattern sequence from the continuous features
+        (includes EOS; truncate to EOS before use).
 
-        返回:
-          gen_tokens: (B, T_gen)  # 不包含 BOS，内部含 EOS 和可能的 PAD
+        Returns:
+          gen_tokens: (B, T_gen)  # excludes BOS, includes EOS and possibly PAD
         """
         # self.backbone.config.use_cache = True
         device = acoustic_embs.device
         B, C, T_frame_max = acoustic_embs.shape
 
-        # 连续特征预处理
+        # Preprocess continuous features
         acoustic = acoustic_embs.transpose(1, 2)
         semantic = semantic_embs.transpose(1, 2)
         acoustic = self.audio_aco_linear(acoustic)
         semantic = self.audio_sem_linear(semantic)
         x_cont = self.audio_linear(torch.cat([acoustic, semantic], dim=-1))  # (B, T_frame_max, H)
 
-        # 初始 token 序列：只含 BOS
+        # Initial token sequence: BOS only
         generated = torch.full(
             (B, 1), self.bos_id,
             dtype=torch.long, device=device
@@ -262,7 +264,7 @@ class AcousticLM(nn.Module):
             token_mask = torch.ones(B, generated.size(1), dtype=torch.bool, device=device)
             attn_mask = torch.cat([frame_mask, token_mask], dim=1).to(self.backbone.dtype)     # (B, T_frame_max + T_tok)
 
-            # 拼接输入
+            # Concatenate inputs
             inputs_embeds = torch.cat([x_cont, token_embs], dim=1).to(self.backbone.dtype)     # (B, total_len, H)
 
             outputs = self.backbone(
@@ -275,24 +277,24 @@ class AcousticLM(nn.Module):
 
             next_token = torch.argmax(logits, dim=-1)                  # (B,)
 
-            # 已经 finished 的样本后续都塞 PAD
+            # Samples that are already finished emit PAD
             next_token = torch.where(
                 finished,
                 torch.full_like(next_token, self.pad_id),
                 next_token,
             )
 
-            # 如果这一步预测到 EOS，则标记为 finished
+            # Mark samples that predicted EOS at this step as finished
             finished |= next_token.eq(self.eos_id)
 
-            # 追加到序列
+            # Append to the sequence
             generated = torch.cat([generated, next_token.unsqueeze(1)], dim=1)
 
-            # 如果所有样本都已生成 EOS，提前退出
+            # Stop early if every sample has generated EOS
             if finished.all():
                 break
 
-        # 去掉最前面的 BOS，只保留 [y_0, ..., y_{T-1}, EOS, PAD...]
+        # Drop the leading BOS; keep [y_0, ..., y_{T-1}, EOS, PAD...]
         gen_tokens = generated[:, 1:]
         return gen_tokens
 
@@ -301,16 +303,15 @@ class AcousticLM(nn.Module):
         gen_tokens: torch.Tensor,   # (B, T_gen)
     ) -> torch.Tensor:
         """
-        将 generate() 输出的 delay_tokens 反解码为多码本形式：
+        Decode the delay_tokens returned by generate() back to the multi-codebook form.
 
-        输入:
+        Input:
         gen_tokens: (B, T_gen)
-            每个元素 ∈ [0, audio_vocab_size+2]
-            含 EOS / PAD
+            Each element in [0, audio_vocab_size+2], including EOS and PAD
 
-        输出:
+        Output:
         audio_tokens: (B, L, T_audio_out)
-            每层 token ∈ [0, codebook_size)
+            Each layer token in [0, codebook_size)
         """
 
         device = gen_tokens.device
@@ -320,48 +321,48 @@ class AcousticLM(nn.Module):
         pad_id = self.pad_id
         eos_id = self.eos_id
 
-        # ---------- 1. 逐条样本截断到 EOS 之前 ----------
+        # ---------- 1. Truncate each sample before EOS ----------
         audio_tokens_list = []
 
         for b in range(B):
             seq = gen_tokens[b]
 
-            # 找 EOS 位置
+            # Find the EOS position
             eos_pos = (seq == eos_id).nonzero(as_tuple=False)
             if eos_pos.numel() > 0:
                 eos_idx = eos_pos[0, 0].item()
-                seq = seq[:eos_idx]   # ✅ 严格截断到 EOS 之前
+                seq = seq[:eos_idx]   # Truncate strictly before EOS
             else:
-                # 没预测出 EOS，则完全使用（推理异常兜底）
+                # No EOS predicted: use the sequence as is (fallback for unusual generations)
                 seq = seq[seq != pad_id]
 
-            # 去掉 PAD
+            # Remove padding
             seq = seq[seq != pad_id]
 
-            # ---------- 2. 确保长度能被 L 整除 ----------
+            # ---------- 2. Make the length divisible by L ----------
             T_flat = (seq.numel() // L) * L
             seq = seq[:T_flat]
 
-            # ---------- 3. 反 reshape： (T_flat) -> (T_audio, L) ----------
+            # ---------- 3. Reshape: (T_flat) -> (T_audio, L) ----------
             T_audio = T_flat // L
             seq = seq.view(T_audio, L)
 
-            # ---------- 4. 逆 shift：每一层减去 layer_offset ----------
+            # ---------- 4. Inverse shift: subtract layer_offset from each layer ----------
             layer_offset = torch.arange(L, device=device).view(1, L) * V
             seq_unshifted = seq - layer_offset
 
-            # ---------- 5. clamp 到 [0, V-1] 保证安全 ----------
+            # ---------- 5. Clamp to [0, V-1] for safety ----------
             seq_unshifted = seq_unshifted.clamp(min=0, max=V-1)
 
             # (T_audio, L) -> (L, T_audio)
             audio_tokens_list.append(seq_unshifted.transpose(0, 1))
 
-        # ---------- 6. batch 级 pad 成统一长度 ----------
+        # ---------- 6. Pad to a common length across the batch ----------
         max_T = max(x.shape[1] for x in audio_tokens_list)
 
         audio_tokens = torch.full(
             (B, L, max_T),
-            fill_value=0,   # 这里一般用 0 即可，decoder 通常只看长度
+            fill_value=0,   # 0 is generally fine; the decoder only uses the length
             dtype=torch.long,
             device=device
         )
