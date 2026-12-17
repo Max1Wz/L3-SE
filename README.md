@@ -129,7 +129,7 @@ These scores come from the paper. DNS1 lacks manual transcripts, so **dWER** use
 
 ## 🙏 Acknowledgments
 
-We thank the contributors to [PASE](https://github.com/cisco-open/pase), the authors of [WavLM](https://github.com/microsoft/unilm/tree/master/wavlm), [Qwen3](https://github.com/QwenLM/Qwen3), [WavTokenizer](https://github.com/jishengpeng/WavTokenizer), [Vocos](https://github.com/gemelo-ai/vocos), [Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec), [Spark-TTS](https://github.com/SparkAudio/Spark-TTS) and [SAC](https://github.com/Soul-AILab/SAC), and the organizers of the [DNS Challenge](https://github.com/microsoft/DNS-Challenge) and [URGENT 2026 Challenge Track 1](https://github.com/urgent-challenge/urgent2026_challenge_track1). See the [source notes](code/NOTICE.md) for attribution and licensing considerations.
+We thank the authors of [PASE](https://github.com/cisco-open/pase), [WavLM](https://github.com/microsoft/unilm/tree/master/wavlm), [Qwen3](https://github.com/QwenLM/Qwen3), [WavTokenizer](https://github.com/jishengpeng/WavTokenizer), [Vocos](https://github.com/gemelo-ai/vocos), [Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec), [Spark-TTS](https://github.com/SparkAudio/Spark-TTS) and [SAC](https://github.com/Soul-AILab/SAC), and the organizers of the [DNS Challenge](https://github.com/microsoft/DNS-Challenge) and [URGENT 2026 Challenge Track 1](https://github.com/urgent-challenge/urgent2026_challenge_track1). See the [source notes](code/NOTICE.md) for attribution and licensing considerations.
 
 <a name="citation"></a>
 
