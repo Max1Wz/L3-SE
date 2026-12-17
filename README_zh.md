@@ -8,11 +8,11 @@
   </p>
 
   <p>
-    Zheng Wang<sup>1</sup>, Xiaobin Rong<sup>1</sup>, Hang Su<sup>2</sup>, Tianyi Tan<sup>1</sup>, Junnan Wu<sup>2</sup>,<br>
-    Lichun Fan<sup>2,*</sup>, Zhenbo Luo<sup>2</sup>, Jian Luan<sup>2</sup>, Jing Lu<sup>1,*</sup>
+    王政<sup>1</sup>, 容晓彬<sup>1</sup>, 苏航<sup>2</sup>, 谭天懿<sup>1</sup>, 吴俊楠<sup>2</sup>,<br>
+    范利春<sup>2,*</sup>, 罗振波<sup>2</sup>, 栾剑<sup>2</sup>, 卢晶<sup>1,*</sup>
   </p>
   <p>
-    <sup>1</sup> 南京大学 &nbsp;&nbsp; <sup>2</sup> MiLM Plus, Xiaomi Inc.<br>
+    <sup>1</sup> 南京大学 &nbsp;&nbsp; <sup>2</sup> MiLM Plus, 小米集团<br>
     <sup>*</sup> 通讯作者
   </p>
 
@@ -129,7 +129,7 @@ python -I code/enhance.py /datasets/DNS1/synthetic outputs-dns1 --dns1
 
 ## 🙏 致谢
 
-感谢 [PASE](https://github.com/cisco-open/pase) 的贡献者，[WavLM](https://github.com/microsoft/unilm/tree/master/wavlm)、[Qwen3](https://github.com/QwenLM/Qwen3)、[WavTokenizer](https://github.com/jishengpeng/WavTokenizer)、[Vocos](https://github.com/gemelo-ai/vocos)、[Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec)、[Spark-TTS](https://github.com/SparkAudio/Spark-TTS)、[SAC](https://github.com/Soul-AILab/SAC) 的作者，以及 [DNS Challenge](https://github.com/microsoft/DNS-Challenge) 和 [URGENT 2026 Challenge Track 1](https://github.com/urgent-challenge/urgent2026_challenge_track1) 的组织者。详见[上游来源说明](code/NOTICE.md)。
+感谢[PASE](https://github.com/cisco-open/pase) 、[WavLM](https://github.com/microsoft/unilm/tree/master/wavlm)、[Qwen3](https://github.com/QwenLM/Qwen3)、[WavTokenizer](https://github.com/jishengpeng/WavTokenizer)、[Vocos](https://github.com/gemelo-ai/vocos)、[Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec)、[Spark-TTS](https://github.com/SparkAudio/Spark-TTS)、[SAC](https://github.com/Soul-AILab/SAC) 的作者，以及 [DNS Challenge](https://github.com/microsoft/DNS-Challenge) 和 [URGENT 2026 Challenge Track 1](https://github.com/urgent-challenge/urgent2026_challenge_track1) 的组织者。详见[上游来源说明](code/NOTICE.md)。
 
 <a name="citation"></a>
 
