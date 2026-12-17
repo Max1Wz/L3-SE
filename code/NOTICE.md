@@ -9,5 +9,7 @@ The L3-SE inference model combines a WavLM-based NI-Encoder, a Qwen3-based acous
 | [Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec) | residual vector quantization |
 | [ConvNeXt](https://github.com/facebookresearch/ConvNeXt) and [HiFi-GAN](https://github.com/jik876/hifi-gan) | building blocks referenced in `conv.py` |
 | Qwen3-0.6B via Transformers | acoustic language model backbone |
+| [Spark-TTS](https://github.com/SparkAudio/Spark-TTS) | `SamplingBlock` in `sampler.py` (Apache-2.0) |
+| [SAC](https://github.com/Soul-AILab/SAC) | sampling wrappers in `sampler.py` (Apache-2.0) |
 
 This is a source inventory, not a license grant. The original notices and applicable terms for code, pretrained weights and audio are separate. Verify full license texts and redistribution rights before sharing.

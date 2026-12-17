@@ -1,3 +1,12 @@
+# The SamplingBlock implementation is adapted from Spark-TTS
+# (https://github.com/SparkAudio/Spark-TTS, sparktts/modules/blocks/samper.py),
+# Copyright (c) 2025 SparkAudio and Xinsheng Wang, licensed under the
+# Apache License, Version 2.0.
+#
+# The Decoder_* and Encoder_* sampling wrappers follow SAC
+# (https://github.com/Soul-AILab/SAC, models/codec/sac/modules),
+# licensed under the Apache License, Version 2.0.
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
