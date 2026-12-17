@@ -39,7 +39,6 @@ class AcousticLM(nn.Module):
             for p in self.backbone.parameters():
                 p.requires_grad = False
         hidden_size = self.backbone.config.hidden_size
-        # self.backbone.config.use_cache = False
 
         # continuous feature adapter: [acoustic, semantic] -> hidden_size
         self.audio_aco_linear = nn.Linear(d_in, d_in)
@@ -235,7 +234,6 @@ class AcousticLM(nn.Module):
         Returns:
           gen_tokens: (B, T_gen)  # excludes BOS, includes EOS and possibly PAD
         """
-        # self.backbone.config.use_cache = True
         device = acoustic_embs.device
         B, C, T_frame_max = acoustic_embs.shape
 

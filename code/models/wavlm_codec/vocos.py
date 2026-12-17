@@ -1,8 +1,7 @@
 from typing import Optional
 import torch
 from torch import nn
-from torch.nn.utils import weight_norm
-from models.wavlm_codec.conv import ConvNeXtBlock, ResBlock1, AdaLayerNorm
+from models.wavlm_codec.conv import ConvNeXtBlock, AdaLayerNorm
 from einops import rearrange
 
 class VocosBackbone(nn.Module):

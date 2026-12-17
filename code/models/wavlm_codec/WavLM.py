@@ -342,8 +342,6 @@ class WavLM(nn.Module):
             if self.feature_grad_mult != 1.0:
                 features = GradMultiply.apply(features, self.feature_grad_mult)
         else:
-            # with torch.no_grad():
-            #     features = self.feature_extractor(source)
             features = self.feature_extractor(source)
 
         features = features.transpose(1, 2)

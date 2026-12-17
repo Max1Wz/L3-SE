@@ -129,7 +129,7 @@ python -I code/enhance.py /datasets/DNS1/synthetic outputs-dns1 --dns1
 
 ## 🙏 致谢
 
-感谢 [WavLM](https://github.com/microsoft/unilm/tree/master/wavlm)、[Qwen3](https://github.com/QwenLM/Qwen3)、[WavTokenizer](https://github.com/jishengpeng/WavTokenizer)、[Vocos](https://github.com/gemelo-ai/vocos)、[Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec)、[Spark-TTS](https://github.com/SparkAudio/Spark-TTS)、[SAC](https://github.com/Soul-AILab/SAC) 的作者，[DNS Challenge](https://github.com/microsoft/DNS-Challenge) 的组织者，以及 [URGENT 2026 Challenge Track 1](https://github.com/urgent-challenge/urgent2026_challenge_track1) 和 [PASE](https://github.com/cisco-open/pase) 的贡献者。详见[上游来源说明](code/NOTICE.md)。
+感谢 [PASE](https://github.com/cisco-open/pase) 的贡献者，[WavLM](https://github.com/microsoft/unilm/tree/master/wavlm)、[Qwen3](https://github.com/QwenLM/Qwen3)、[WavTokenizer](https://github.com/jishengpeng/WavTokenizer)、[Vocos](https://github.com/gemelo-ai/vocos)、[Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec)、[Spark-TTS](https://github.com/SparkAudio/Spark-TTS)、[SAC](https://github.com/Soul-AILab/SAC) 的作者，以及 [DNS Challenge](https://github.com/microsoft/DNS-Challenge) 和 [URGENT 2026 Challenge Track 1](https://github.com/urgent-challenge/urgent2026_challenge_track1) 的组织者。详见[上游来源说明](code/NOTICE.md)。
 
 <a name="citation"></a>
 

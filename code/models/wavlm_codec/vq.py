@@ -170,16 +170,11 @@ class ResidualVectorQuantizer(nn.Module):
         if n_quantizers is None:
             n_quantizers = self.n_codebooks
         if self.training:
-            # Original dropout raining:
             n_quantizers = torch.ones((z.shape[0],)) * self.n_codebooks + 1
             dropout = torch.randint(1, self.n_codebooks + 1, (z.shape[0],))
             n_dropout = int(z.shape[0] * self.quantizer_dropout)
             n_quantizers[:n_dropout] = dropout[:n_dropout]
             n_quantizers = n_quantizers.to(z.device)
-
-            # ## Custom dropout training:
-            # n_quantizers = np.random.choice([1, self.n_codebooks], size=(z.shape[0],))
-            # n_quantizers = torch.tensor(n_quantizers, device=z.device)
 
         for i, quantizer in enumerate(self.quantizers):
             if self.training is False and i >= n_quantizers:

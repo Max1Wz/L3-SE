@@ -11,7 +11,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from models.wavlm_codec.backbone import VocosBackbone
-from models.wavlm_codec.mirrored_backbone import MirroredVocosBackbone
 from models.wavlm_codec.vocos import VocosResLSTMBackbone, MirroredVocosResLSTMBackbone
 
 
